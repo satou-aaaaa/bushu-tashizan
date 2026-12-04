@@ -35,6 +35,10 @@ check("部品は2つ（部品3つの問題は3つ）で、組み立ての表（K
   check("まちがいの札は部品を全部持つ字ではない（「これも合っている」と言える札を入れない）", P.every((p) => p.d.every((y) => !(all.get(y) && p.ps.every((c) => all.get(y).has(c)) && T.some(([k, s]) => k === y && key(s) === key(p.ps))))));
   check("まちがいの札の組み立ての説明は、組み立ての表と合う", P.every((p) => p.d.every((y, j) => !p.dl[j] || T.some(([k, s]) => k === y && s.join(" + ") === p.dl[j]) || p.dl[j].split(" + ").length >= 2))); }
 check("読み（音・訓のどちらか）と、答えの字を使う熟語と読みがある", P.every((p) => (p.on || p.kun) && p.w.length === 2 && p.w.includes(p.x) && /^[ぁ-ゖー]+$/.test(p.wr) && (!p.on || /^[ァ-ヺー]+$/.test(p.on))));
+{ // 読みは常用漢字表の音訓だけ（tools/joyo-onkun.csv。2026-12-04 志「シリング」・粉「デシメートル」・対「あいて」など表外の読みが出ていた）
+  const J = new Map(readFileSync(path.join(root, "tools/joyo-onkun.csv"), "utf8").split("\n").filter(Boolean).map((l) => { const [k, ...st] = l.split(","); return [k, st.join(" ").split(/\s+/).filter(Boolean).map((v) => v.replace(/-/g, ""))]; }));
+  const bad = P.filter((p) => !J.has(p.x) || (p.on && !J.get(p.x).includes(p.on)) || (p.kun && !J.get(p.x).includes(p.kun)));
+  check("読みは常用漢字表の音訓（tools/joyo-onkun.csv）にあるものだけ", J.size >= 2136 && bad.length === 0, bad.slice(0, 8).map((p) => `${p.x}:${p.on}/${p.kun}`).join(",")); }
 check("つらい言葉（死・殺など）を使わない", !P.some((p) => /[死殺葬屍姦淫娼尿糞呪遺棺骸刑獄墓弔喪病癌毒虐暴拷凶犯罪賊奴隷]/.test(p.x + p.ps.join("") + p.w + p.d.join(""))));
 
 { // 入力の手がかり用の組み立て表 parts.js は tools/parts.txt から作ったものと同じ（手で直していない）
@@ -137,6 +141,7 @@ try {
     check("gender-ng.js は qa/a11y.mjs（shared-workflows template/qa/a11y.mjs の写し）の WORDS と同じ一覧", words.length > 30 && JSON.stringify(words) === JSON.stringify(NGW), `${words.length}/${(NGW || []).length}`);
     const info = await page.evaluate(() => { const g = window.__bt; return { cut: g.CUTOFF, ng: [...g.NG].map((id) => g.P[id].x) }; });
     check("区切りの日は 2026-11-07・外す問題がある（答え・札・熟語のどこかに言葉を持つ問題）", info.cut === "2026-11-07" && info.ng.length > 0, info.ng.join(","));
+    // 読み（on・kun）はヒントの言い回しなので比べない（常用漢字表の音訓に直すため。routines/game-ja.md「文字だけを変える」。2026-12-04）。答え・部品・札・熟語は比べる
     // main の版を一時フォルダに出して開き、区切りの日より前の400日分（〜2026-11-06。第1日より前の日は第1日と同じ）の今日の5問・上級を比べる
     const { execSync } = await import("node:child_process"), { mkdtempSync, rmSync } = await import("node:fs"), os = await import("node:os");
     const git = (c) => execSync(c, { cwd: root, stdio: ["ignore", "pipe", "ignore"] });
@@ -147,7 +152,7 @@ try {
       const dir = mkdtempSync(path.join(os.tmpdir(), "bt-main-"));
       execSync(`git archive ${ref} | tar -x -C ${JSON.stringify(dir)}`, { cwd: root, shell: "/bin/bash" });
       const days = Array.from({ length: 400 }, (_, i) => new Date(Date.parse("2026-11-06") - i * 864e5).toISOString().slice(0, 10));
-      const grab = async (u) => { const pg = await browser.newPage(); await pg.goto(u); const r = await pg.evaluate((ds) => { const g = window.__bt; return ds.map((k) => JSON.stringify([g.dailyList(k).map((id) => g.P[id]), g.hardList(k).map((id) => g.P[id]), g.dailyList(k).concat(g.hardList(k)).map((id) => [g.tilesOf(g.P[id], 4), g.tilesOf(g.P[id], 6)])])); }, days); await pg.close(); return r; };
+      const grab = async (u) => { const pg = await browser.newPage(); await pg.goto(u); const r = await pg.evaluate((ds) => { const g = window.__bt; const q = (id) => { const { on, kun, ...rest } = g.P[id]; return rest; }; return ds.map((k) => JSON.stringify([g.dailyList(k).map(q), g.hardList(k).map(q), g.dailyList(k).concat(g.hardList(k)).map((id) => [g.tilesOf(g.P[id], 4), g.tilesOf(g.P[id], 6)])])); }, days); await pg.close(); return r; };
       const a = await grab(pathToFileURL(path.join(dir, "index.html")).href), b = await grab(url);
       const diff = days.filter((_, i) => a[i] !== b[i]);
       same = diff.length === 0; detail = `${ref} と比べた。ちがう日：${diff.slice(0, 3).join(",")}`;

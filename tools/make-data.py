@@ -17,6 +17,9 @@
 """
 import sqlite3, collections, json, random, sys, os, re
 import xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from readings import Readings
+YOMI = Readings()
 
 if len(sys.argv) < 3:
     sys.exit("使い方: python3 tools/make-data.py <jamdict.db> <kanjivg の kanji フォルダ>")
@@ -144,10 +147,9 @@ def decoys(k, parts):
     R.shuffle(pick)
     return pick[:5]
 def item(k, parts, tier):
-    r = rd[k]
-    on = r["on"][0] if r["on"] else ""
-    kun = kunf(r["kun"][0]) if r["kun"] else ""
     ex = best.get(k)
+    # 読みは常用漢字表の音訓から（tools/readings.py。KANJIDIC2 の先頭の読みは「シリング」など表外の読みが出た。2026-12-04）
+    on, kun = (YOMI.on(k, ex[2]), YOMI.kun(k)) if ex else ("", "")
     ds = decoys(k, parts)
     if len(ds) < 5 or not ex:
         return None
@@ -169,7 +171,7 @@ n = collections.Counter(p[1] for p in out)
 print(f"問題 {len(out)}（やさしい {n[0]}・ふつう {n[1]}・むずかしい {n[2]}・3つの部品 {n[3]}）", file=sys.stderr)
 lines = ",\n".join(json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in out)
 js = f"""// 部首たし算の問題。tools/make-data.py が KanjiVG・KANJIDIC2・JMdict から作る（手で直さない）。
-// 字の組み立て：KanjiVG（© Ulrich Apel、CC BY-SA 3.0）。読み・熟語：KANJIDIC2・JMdict（© EDRDG、CC BY-SA 4.0）。このファイルは CC BY-SA 4.0。
+// 字の組み立て：KanjiVG（© Ulrich Apel、CC BY-SA 3.0）。読み：常用漢字表（tools/joyo-onkun.csv）。熟語：JMdict（© EDRDG、CC BY-SA 4.0）。このファイルは CC BY-SA 4.0。
 // 1問 = [答え, 難しさ(0やさしい 1ふつう 2むずかしい 3部品3つ), [部品], [まちがいの札×5], [まちがいの札の組み立て], 音読み, 訓読み, 熟語, 熟語の読み]
 window.BT_DATA = {{ RN: {json.dumps(RN, ensure_ascii=False)}, P: [
 {lines}
