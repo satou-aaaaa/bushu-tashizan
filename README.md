@@ -11,7 +11,8 @@
 ## データの出どころ
 
 - 字の組み立て（どの部品でできているか）：[KanjiVG](https://kanjivg.tagaini.net)（© Ulrich Apel、CC BY-SA 3.0）
-- 読みと熟語：KANJIDIC2・JMdict（© [Electronic Dictionary Research and Development Group](https://www.edrdg.org/edrdg/licence.html)、CC BY-SA 4.0）
+- 読み：常用漢字表の音訓（文部科学省「音訓の小・中・高等学校段階別割り振り表（平成29年3月）」を [onkun](https://www.npmjs.com/package/onkun)（MIT、© 2023 marmooo）が CSV にした `tools/joyo-onkun.csv`）
+- 熟語：JMdict（© [Electronic Dictionary Research and Development Group](https://www.edrdg.org/edrdg/licence.html)、CC BY-SA 4.0）
 - `data.js`・`tools/parts.txt` はこれらから `tools/make-data.py` で作ったもの、`parts.js`（入力した字の手がかり用）は `tools/parts.txt` から `tools/make-parts.cjs` で作ったもので、CC BY-SA 4.0 です。
 
 ## 開発

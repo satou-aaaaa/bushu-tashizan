@@ -16,7 +16,7 @@ node qa/run.mjs   # 答えが1つか（組み立ての表で全部の常用漢�
 
 ## このリポジトリの決まり
 
-- 問題は `python3 tools/make-data.py <jamdict.db> <kanjivg の kanji フォルダ>` で作る（`data.js`・`tools/parts.txt` を手で直さない）。`parts.js` は `node tools/make-parts.cjs` で `tools/parts.txt` から作る（手で直さない。QA が合うか見る）。字の組み立ては KanjiVG（https://kanjivg.tagaini.net の main の zip）、読みと熟語は jamdict-data の jamdict.db（KANJIDIC2・JMdict）。どちらもリポジトリには入れない。
+- 問題は `python3 tools/make-data.py <jamdict.db> <kanjivg の kanji フォルダ>` で作る（`data.js`・`tools/parts.txt` を手で直さない）。`parts.js` は `node tools/make-parts.cjs` で `tools/parts.txt` から作る（手で直さない。QA が合うか見る）。字の組み立ては KanjiVG（https://kanjivg.tagaini.net の main の zip）、熟語と常用漢字の一覧は jamdict-data の jamdict.db（KANJIDIC2・JMdict）。どちらもリポジトリには入れない。読み（音・訓）は常用漢字表の音訓だけから選ぶ（`tools/readings.py`・`tools/joyo-onkun.csv`。読みだけ直すときは `python3 tools/fix-readings.py`。QA が表に無い読みで落ちる。2026-12-04 KANJIDIC2 の先頭の読みで志「シリング」などが出ていた）。
 - KanjiVG は © Ulrich Apel、CC BY-SA 3.0。KANJIDIC2・JMdict は © EDRDG、CC BY-SA 4.0。`data.js`・`tools/parts.txt` は CC BY-SA 4.0 で、遊び方と README に出どころを書く（消さない）。
 - 答えは常用漢字。部品は常用漢字（2画以上）か、名前のある部首の形（`RN`：氵さんずい など）。答えは1つ：同じ部品の組み合わせになる常用漢字はほかに無い（QA が `tools/parts.txt` で比べ直す）。
 - 部品3つの問題は、2つに分かれた片方をもう一度分ける（小学校で習う字は分けない）か、はじめから3つに分かれる字。
