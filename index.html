@@ -205,6 +205,9 @@ html.a11y-cvd .cal .c.today{outline-width:3px;outline-style:double}
 html.a11y-cvd .tile.out{text-decoration-thickness:3px}
 /* all:unset のボタン（カレンダーのます目など）でも枠が消えないよう、いちばん最後に強く書く（2026-11-04 CodeRabbit） */
 :is(.icon,button,a):focus-visible{outline:2px solid var(--shu)!important;outline-offset:2px}
+/* 2026-12-22 最後の行に字が1つだけ残らない（孤立行）。ボタン・見出しは行をそろえ、文はなるべく避ける */
+button,summary,h1,h2,h3,a.main,a.sub{text-wrap:balance}
+p,li,small,span,div{text-wrap:pretty}
 </style>
 <!-- 引き継ぎコード（shared-workflows template/transfer.js の写し）。ゲームの script より前に置く -->
 <script src="transfer.js" data-game="bushu-tashizan" data-keys="bushu-v1"></script>
