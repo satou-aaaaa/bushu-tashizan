@@ -197,6 +197,28 @@ try {
   check("ホームの例は遊び方と同じ（日＋月＝？）", (await page.textContent(".hero .eq")).replace(/\s/g, "") === "日＋月＝？");
   await firstClose(page);
   check("上級ははじめて開いた日から、今日の5問の前でも押せる（🔒・「…すると開く」なし）", (await page.locator("#go-h").count()) === 1 && !(await page.locator("#go-h").isDisabled()) && !/🔒|すると開く/.test(await page.textContent("body")));
+
+  // 2026-12-22 文・ボタンの最後の行に字が1つだけ残る（孤立行。「（ヒントな／し）」など）：ホーム・今日・上級・練習・とことん・図鑑・実績の画面を幅390・320で見て、1つも無いこと（閉じかっこ・？だけの行は数えない）
+  { const bad = [];
+    for (const w of [390, 320]) {
+      const q = await newPage(); await q.setViewportSize({ width: w, height: 844 });
+      await q.evaluate(() => { for (const id of ["howto-ok", "core-coach-skip"]) { const b = document.getElementById(id); if (b) b.click(); } });
+      const orphans = () => q.evaluate(() => { const out = [], P = "）」』？！。、…)?!";
+        for (const el of document.querySelectorAll("button,p,h1,h2,h3,li,div,span,small,summary")) {
+          if (el.closest(".a11y-dlg,#core-coach") || el.children.length > 2 || el.childNodes.length !== 1 || el.firstChild.nodeType !== 3 || !el.firstChild.data.trim()) continue;
+          const t = el.firstChild, r = document.createRange(); const tops = []; let last = null;
+          for (let i = 0; i < t.length; i++) { r.setStart(t, i); r.setEnd(t, i + 1); const c = r.getClientRects()[0]; if (!c || !c.width) continue; const top = Math.round(c.top); if (top !== last) { tops.push(0); last = top; } if (t.data[i].trim() && !P.includes(t.data[i])) tops[tops.length - 1]++; }
+          if (tops.length > 1 && tops[tops.length - 1] < 2 && el.getBoundingClientRect().width > 0) out.push(t.data.trim().slice(0, 30)); }
+        return out; });
+      await q.goto(url); await q.waitForTimeout(300);
+      const homes = (await q.locator("button.main").count());
+      if (homes < 3) bad.push(`${w}px ホームの大きいボタンが ${homes} 個（画面が開けていない）`);
+      for (const sel of [null, "#go-d", "#go-h", "#go-e", "#go-p", "#go-dex", "#go-cal", "#go-ach"]) {
+        if (sel) { if (!(await q.locator(sel).count())) continue; await q.locator(sel).first().click({ timeout: 3000 }).catch(() => {}); await q.waitForTimeout(250); }
+        for (const o of await orphans()) bad.push(`${w}px ${sel || "ホーム"}：${o}`);
+        await q.goto(url); await q.waitForTimeout(150); }
+      await q.close(); }
+    check("最後の行に字が1つだけ残らない（幅390・320のホーム・今日・上級・練習・とことん・図鑑・実績）", bad.length === 0, bad.slice(0, 6).join(" / ")); }
   for (const [w, h] of [[390, 844], [320, 640]]) { // スマホ幅で、ホームの大きなボタンが1行・最初のボタンがはじめの1画面に入る・入力欄の「できる漢字」が真ん中。2行になるとボタンの字の下の端が1行ぶん（20px 以上）ずれる
     const ph = await newPage(w, h); await firstClose(ph);
     const r = await ph.evaluate(() => { const one = (id) => { const rg = document.createRange(); rg.selectNodeContents(document.getElementById(id)); const bs = [...rg.getClientRects()].filter((x) => x.width > 0).map((x) => x.bottom); return Math.max(...bs) - Math.min(...bs) < 12; }; return { one: ["go-d", "go-h", "go-e"].every(one), top: document.getElementById("go-d").getBoundingClientRect().bottom <= innerHeight, over: document.documentElement.scrollWidth > innerWidth }; });
